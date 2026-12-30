@@ -2,3 +2,74 @@
 @model IndexModel
 
 <h1> UNDO </h1>
+
+
+
+<div id="draw-container">
+    <canvas id="draw-canvas"></canvas>
+</div>
+
+
+
+
+
+
+@section Scripts{
+    @*
+        add signalR libraries
+    *@
+    <script src="~/lib/microsoft/signalr/dist/browser/signalr.js"></script>
+
+
+    <script>
+        const canvas = $("#draw-canvas")[0];
+        const ctx = canvas.getContext("2d");
+        console.log(canvas.width , canvas.height , canvas.clientWidth , canvas.clientHeight);
+        var connection = new signalR.HubConnectionBuilder().withUrl("/drawHub").build();
+        connection.start().then(function () {
+
+        }).catch(function(err) {
+            console.log(err);
+        })
+
+        $(canvas).on("pointerdown" , function (e) {
+            isDrawing = true;
+            let {x, y} = getPoint(e);
+            setPixel(x ,y);
+            $(canvas).on("pointermove", function (e){
+                if(isDrawing){
+                    ({ x, y } = getPoint(e));
+                    console.log("i'm here");
+                    setPixel(x , y);
+                }
+            });
+        });
+
+        $(canvas).on("pointerup" , function(){
+            isDrawing = false;
+        })
+
+
+
+        function getPoint(e){
+            const r = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - r.left,
+                y: e.clientY - r.top
+            };
+        }
+
+        function setPixel(x, y){
+            ctx.fillStyle = "black";
+            ctx.fillRect(Math.floor(x) , Math.floor(y) , 2 , 2);
+        }
+
+
+        function resizeCanvas(){
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            console.log("1");
+        }
+    </script>
+    
+}

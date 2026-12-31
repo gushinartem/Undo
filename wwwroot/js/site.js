@@ -1,6 +1,6 @@
 ﻿import React from  "react";
 import {createRoot} from "react-dom/client";
-import { Excalidraw, CaptureUpdateAction, MainMenu } from "exc";
+import { Excalidraw, CaptureUpdateAction, MainMenu , exportToSvg } from "exc";
 
 
 let api = null;
@@ -15,9 +15,12 @@ const versions = new Map();
 const snapshot = new Map();
 const undoBtn = document.getElementById("undoBtn");
 const redoBtn = document.getElementById("redoBtn");
-const form = document.getElementById("joinForm");
-const select = document.getElementById("boardSelect");
+const joinBtn = document.getElementById("joinBtn");
+const formDiv = document.getElementById("formDiv");
 const inputUserName = document.getElementById("userName");
+const boardGrid = document.getElementById("boardGrid");
+const addBtn = document.getElementById("addBoard");
+const stackDiv = document.getElementById("stack");
 const h = React.createElement;
 
 
@@ -218,6 +221,58 @@ function App() {
 }
 
 
+async function loadPreview(bId, img) {
+    const elements = (await connection.invoke("GetElements", bId))
+        .map((text) => JSON.parse(text))
+        .sort((a, b) => a.index < b.index ? -1 : 1);
+    if (elements.length == 0) {
+        const emptyText = document.createElement("p");
+        emptyText.textContent = "Empty";
+        return emptyText;
+    }
+
+    const svg = await exportToSvg({
+        elements,
+        files: null,
+        exportPadding: 10
+    });
+
+    img.append(svg);
+    return img;
+}
+
+async function loadBoard(b) {
+    const div = document.createElement("div");
+    const input = document.createElement("input");
+    const label = document.createElement("label");
+    const title = document.createElement("span");
+    const img = document.createElement("img");
+
+
+    title.className = "board-title";
+    title.textContent = b.name;
+
+    input.className = "btn-check";
+    input.name = "board";
+    input.id = b.id;
+    input.value = b.id;
+    input.type = "radio";
+    input.required = true;
+
+    label.htmlFor = input.id
+
+    div.className = "board";
+
+
+    div.append(title);
+    label.append(await loadPreview(b.id, img));
+    div.append(input);
+    div.append(label);
+
+    boardGrid.append(div);
+}
+
+
 window.addEventListener("keydown", (e) => {
     if (!e.shiftKey) {
         setTimeout(saveFinished, 100);
@@ -245,9 +300,9 @@ undoBtn.addEventListener("click", undo);
 redoBtn.addEventListener("click", redo);
 
 
-form.addEventListener("submit", async (event) => {
+joinBtn.addEventListener("click", async (event) => {
     event.preventDefault();
-    boardId = Number(select.value);
+    if (boardId == null) return;
     const userName = inputUserName.value;
 
     savedElements = (await connection.invoke("JoinBoard", boardId, userName))
@@ -259,17 +314,14 @@ form.addEventListener("submit", async (event) => {
         })
         .sort((a, b) => a.index < b.index ? -1 : 1);
 
-    form.remove();
+    formDiv.remove();
     createRoot(document.getElementById("app")).render(h(App));
-    undoBtn.style.display = "";
-    redoBtn.style.display = "";
+    stack.style.display = "";
 });
 
 
 await connection.start().catch((err) => console.log(err));
 const boards = await connection.invoke("GetBoards");
 boards.forEach((b) => {
-    select.add(new Option(b.name, b.id));
-})
-
-
+    loadBoard(b);
+});

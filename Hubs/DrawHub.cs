@@ -2,11 +2,17 @@
 using System.Text.Json;
 using Undo.Services;
 using Undo.Data.Models;
+using SQLitePCL;
 
 namespace Undo.Hubs
 {
     public class DrawHub(BoardService _boardService) : Hub
     {
+
+        public async Task<Board> CreateBoard(string name)
+        {
+            return await _boardService.CreateBoardAsync(name);
+        }
         public async Task<List<Board>> GetBoards()
         {
             var boards = await _boardService.GetBoardsAsync();
@@ -21,6 +27,16 @@ namespace Undo.Hubs
         {
             Context.Items["userName"] = userName;
             await Groups.AddToGroupAsync(Context.ConnectionId, $"board{boardId}");
+            return await _boardService.GetElementsAsync(boardId);
+        }
+
+
+
+
+
+
+        public async Task<List<string>> GetElements(int boardId)
+        {
             return await _boardService.GetElementsAsync(boardId);
         }
 

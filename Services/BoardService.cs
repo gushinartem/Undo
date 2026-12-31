@@ -45,13 +45,12 @@ namespace Undo.Services
 
 
 
-        public async Task CreateBoardAsync(string boardName)
+        public async Task<Board> CreateBoardAsync(string boardName)
         {
-            await _context.Boards.AddAsync(new Board
-            {
-                Name = boardName
-            });
+            var board = new Board { Name = boardName };
+            await _context.Boards.AddAsync(board);
             await _context.SaveChangesAsync();
+            return board;
         }
         public async Task CreateDefaultBoardAsync() => await CreateBoardAsync("Default");
 

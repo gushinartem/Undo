@@ -1,13 +1,19 @@
 ﻿@page
 @model IndexModel
 
-<h1 id="logo"> UNDO </h1>
+<div id="formDiv">
+    <h1 id="logo">UNDO</h1>
 
-<form id="joinForm">
-    <input id="userName" placeholder="Your name" required />
-    <select id="boardSelect" required></select>
-    <button>Join</button>
-</form>
+    <div id="joinForm">
+        <div id="boardGrid">
+            
+        </div>
+
+        <button type="button" id="addBoard">+ Add board</button>
+        <input id="userName" placeholder="Your name" required />
+        <button id="joinBtn">Join</button>
+    </div>
+</div>
 
 
 <div id="app"></div>

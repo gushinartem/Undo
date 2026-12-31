@@ -2,6 +2,7 @@
 
 #app {
     height: 100vh;
+    display:none;
 }
     #app [data-testid="button-undo"],
     #app [data-testid="button-redo"] {
@@ -24,16 +25,6 @@
         display: none;
     }
 
-#logo {
-    position: fixed;
-    top: 20%;
-    left: 0;
-    right: 0;
-    margin: 0;
-    text-align: center;
-    font-size: 48px;
-}
-
 
 #stack {
     position: fixed;
@@ -42,6 +33,7 @@
     z-index: 10;
     display: flex;
     gap: 8px;
+    display:none;
 }
     #stack button {
         height: 36px;
@@ -63,30 +55,120 @@
         cursor: default;
     }
 
-
-#joinForm {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 20;
+#formDiv {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    margin-top:200px;
+}
+
+#logo {
+    margin: 0;
+    font-size: 48px;
+}
+
+#joinForm {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     gap: 12px;
 }
 
-    #joinForm input,
-    #joinForm select,
-    #joinForm button {
-        width: 280px;
-        height: 42px;
-        padding: 0 12px;
-        border: 1px solid #c9c9d4;
-        border-radius: 8px;
+#boardGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 166px);
+    gap: 16px;
+    max-height: 50vh;
+    padding: 8px;
+    overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
+}
+
+.board {
+    position: relative;
+}
+
+    .board label {
+        display: block;
+        border: 3px solid #ececf4;
+        border-radius: 10px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
     }
 
-    #joinForm button {
-        border: none;
-        background: #6965db;
-        color: white;
+        .board label:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px #0002;
+        }
+
+        .board label p{
+            display: flex;
+            justify-content: center;
+        }
+
+
+    .board input:checked + label {
+        border-color: #6965db;
+    }
+
+    .board input:focus-visible + label {
+        outline: 3px solid #b9b7f5;
+    }
+
+    .board img {
+        display: block;
+        width: 160px;
+        height: 120px;
+        object-fit: cover;
+    }
+    .board p{
+        display:block;
+        width:160px;
+        height:120px;
+        object-fit:cover;
+        align-items:center;
+        color: gray;
+    }
+
+    .board-title {
+        display: block;
+        width: 160px;
+        padding: 6px 10px;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+#addBoard, #userName, #joinBtn {
+    width: 200px;
+    height: 42px;
+    padding: 0 12px;
+    border-radius: 8px;
+}
+
+#addBoard {
+    margin-bottom: 12px;
+    border: 1px dashed #6965db;
+    background: white;
+    color: #6965db;
+}
+
+    #addBoard:hover {
+        background: #f0effc;
+    }
+
+#userName {
+    border: 1px solid #c9c9d4;
+}
+
+#joinBtn {
+    border: none;
+    background: #6965db;
+    color: white;
+}
+
+    #joinBtn:hover {
+        background: #5753c6;
     }

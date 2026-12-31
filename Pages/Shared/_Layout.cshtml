@@ -4,10 +4,30 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Undo</title>
-    <script type="importmap"></script>
+
+    <link rel="stylesheet" href="https://esm.sh/@@excalidraw/excalidraw@@0.18.0/dist/dev/index.css"/>
+    
+    <script>
+        window.EXCALIDRAW_ASSET_PATH = "https://esm.sh/@@excalidraw/excalidraw@@0.18.0/dist/prod/";
+    </script>
+
+
+    <!script type="importmap">
+        {
+            "imports" : {
+                "react": "https://esm.sh/react@@19.0.0",
+                "react/jsx-runtime": "https://esm.sh/react@@19.0.0/jsx-runtime",
+                "react-dom": "https://esm.sh/react-dom@@19.0.0",
+                "react-dom/client": "https://esm.sh/react-dom@@19.0.0/client",
+                "exc" : "https://esm.sh/@@excalidraw/excalidraw@@0.18.0/dist/dev/index.js?external=react,react-dom"
+            }
+        }
+    </!script>
+
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Undo.styles.css" asp-append-version="true" />
+
 </head>
 <body>
     <div>
@@ -17,7 +37,7 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

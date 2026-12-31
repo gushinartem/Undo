@@ -7,7 +7,11 @@ builder.Services.AddRazorPages();
 
 
 // services for signalR 
-builder.Services.AddSignalR();
+builder.Services.AddSignalR(options =>
+{
+    // because of long lines and etc
+    options.MaximumReceiveMessageSize = 1024 * 1024; // 1 MB
+});
 
 var app = builder.Build();
 

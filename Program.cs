@@ -1,4 +1,7 @@
+using Microsoft.EntityFrameworkCore;
+using Undo.Data.DbConnection;
 using Undo.Hubs;
+using Undo.Services;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +15,13 @@ builder.Services.AddSignalR(options =>
     // because of long lines and etc
     options.MaximumReceiveMessageSize = 1024 * 1024; // 1 MB
 });
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"));
+});
+
+builder.Services.AddScoped<BoardService>();
 
 var app = builder.Build();
 

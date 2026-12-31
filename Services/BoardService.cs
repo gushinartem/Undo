@@ -1,0 +1,64 @@
+﻿using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+using Undo.Data.DbConnection;
+using Undo.Data.Models;
+
+
+
+namespace Undo.Services
+{
+    public class BoardService(AppDbContext _context)
+    {
+
+
+
+        public async Task<List<string>> GetElementsAsync(int boardId)
+        {
+            return await _context.BoardElements.Where(be => be.BoardId == boardId && !be.IsDeleted)
+                .Select(be => be.Data).ToListAsync();
+        }
+        public async Task SaveElementAsync(int boardId,string action , JsonElement el)
+        {
+            var id = el.GetProperty("id").GetString();
+            var version = el.GetProperty("version").GetInt32();
+            var elDb = await _context.BoardElements.FindAsync(boardId , id);
+            if(elDb == null)
+            {
+                elDb = new BoardElement
+                {
+                    BoardId = boardId,
+                    ElementId = id!,
+                    Data = el.GetRawText()
+                };
+                await _context.BoardElements.AddAsync(elDb);
+            }
+            else if(version <= elDb.Version)
+            {
+                return;
+            }
+            elDb.Version = version;
+            elDb.IsDeleted = el.GetProperty("isDeleted").GetBoolean();
+            elDb.Data = el.GetRawText();
+            await _context.SaveChangesAsync();
+        }
+
+
+
+
+        public async Task CreateBoardAsync(string boardName)
+        {
+            await _context.Boards.AddAsync(new Board
+            {
+                Name = boardName
+            });
+            await _context.SaveChangesAsync();
+        }
+        public async Task CreateDefaultBoardAsync() => await CreateBoardAsync("Default");
+
+
+        public async Task<List<Board>> GetBoardsAsync()
+        {
+            return await _context.Boards.OrderBy(b => b.CreatedAt).ToListAsync();
+        }
+    }
+}

@@ -1,36 +1,36 @@
 ﻿using Microsoft.AspNetCore.SignalR;
-
+using System.Text.Json;
+using Undo.Services;
+using Undo.Data.Models;
 
 namespace Undo.Hubs
 {
-    public class DrawHub : Hub
+    public class DrawHub(BoardService _boardService) : Hub
     {
-        
-        public async Task Create(object? changes)
+        public async Task<List<Board>> GetBoards()
         {
-            Console.WriteLine("Somebody created something");
+            var boards = await _boardService.GetBoardsAsync();
+            if(boards.Count == 0)
+            {
+                await _boardService.CreateDefaultBoardAsync();
+            }
+            return boards;
         }
 
-        public async Task Move(object? changes)
+        public async Task<List<string>> JoinBoard(int boardId, string userName)
         {
-            Console.WriteLine("Somebody moved something");
-        }
-        public async Task Change(object? changes)
-        {
-            Console.WriteLine("Somebody changed something");
-        }
-        public async Task Resize(object? changes)
-        {
-            Console.WriteLine("Somebody resized something");
-        }
-        public async Task Remove(object? changes)
-        {
-            Console.WriteLine("Somebody removed something");
+            Context.Items["userName"] = userName;
+            await Groups.AddToGroupAsync(Context.ConnectionId, $"board{boardId}");
+            return await _boardService.GetElementsAsync(boardId);
         }
 
-        public async Task Draw(object? changes)
+        public async Task Save(int boardId ,string action, JsonElement el)
         {
-            await Clients.Others.SendAsync("Draw", changes);
+            await _boardService.SaveElementAsync(boardId , action, el);
+        }
+        public async Task Draw(int boardId ,object? changes)
+        {
+            await Clients.OthersInGroup($"board{boardId}").SendAsync("Draw", changes);
         }
 
     }

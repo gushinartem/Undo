@@ -8,21 +8,23 @@ let undoStack = [];
 let redoStack = [];
 let saveTimer = null;
 let pointerDown = false;
-
+let savedElements = [];
+let boardId = null;
 
 const versions = new Map();
 const snapshot = new Map();
 const undoBtn = document.getElementById("undoBtn");
 const redoBtn = document.getElementById("redoBtn");
+const form = document.getElementById("joinForm");
+const select = document.getElementById("boardSelect");
+const inputUserName = document.getElementById("userName");
 const h = React.createElement;
 
 
-
-
 var connection = new signalR.HubConnectionBuilder().withUrl("/drawHub").build();
-connection.start().catch(function(err) {
-    console.log(err);
-});
+
+
+
 
 
 connection.on("Draw", function (received) {
@@ -62,7 +64,7 @@ function handleChanges(elements){
         versions.set(el.id , el.version);
     });
 
-    connection.invoke("Draw", changed);
+    connection.invoke("Draw",boardId, changed);
     scheduleSave();
 }
 
@@ -81,7 +83,7 @@ function saveFinished(){
         if(!name) return;
 
         const after = structuredClone(el);
-        connection.invoke(name, after);
+        connection.invoke("Save" , boardId , name, after);
         snapshot.set(el.id, after);
 
         undoStack.push({
@@ -130,7 +132,8 @@ function applyState(id, state){
         captureUpdate: CaptureUpdateAction.NEVER
     });
 
-    connection.invoke(restored.isDeleted ? "Remove" : "Change", restored);
+    connection.invoke("Save", boardId, restored.isDeleted ? "Remove" : "Change"
+        , restored);
 }
 
 
@@ -193,32 +196,6 @@ function scheduleSave() {
 }
 
 
-window.addEventListener("keydown", (e) => {
-    if (!e.shiftKey) {
-        setTimeout(saveFinished, 100);
-    }
-    
-    if (!e.ctrlKey && !e.metaKey) return;
-    if (e.target.closest?.("input, textarea")) return;
-
-    const isUndo = e.code === "KeyZ" && !e.shiftKey;
-    const isRedo = e.code === "KeyY" || (e.code === "KeyZ" && e.shiftKey);
-    if (!isUndo && !isRedo) return;
-
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (isUndo) undo(); else redo();
-}, true);
-window.addEventListener("pointerdown", () => pointerDown = true, true);
-window.addEventListener("pointerup", () => pointerDown = false, true);
-window.addEventListener("pointercancel", () => pointerDown = false, true);
-
-undoBtn.addEventListener("click", undo);
-redoBtn.addEventListener("click", redo);
-
-
-
-
 
 function App() {
     return h(Excalidraw, {
@@ -227,7 +204,8 @@ function App() {
             api.onPointerUp(() => setTimeout(saveFinished, 0));
         },
         onChange: handleChanges,
-        UIOptions: { tools: { image: false } }
+        UIOptions: { tools: { image: false } },
+        initialData: { elements: savedElements },
     },
         h(MainMenu, null,
             h(MainMenu.DefaultItems.Export),
@@ -240,8 +218,58 @@ function App() {
 }
 
 
+window.addEventListener("keydown", (e) => {
+    if (!e.shiftKey) {
+        setTimeout(saveFinished, 100);
+    }
+
+    if (!e.ctrlKey && !e.metaKey) return;
+    if (e.target.closest?.("input, textarea")) return;
+
+    const isUndo = e.code === "KeyZ" && !e.shiftKey;
+    const isRedo = e.code === "KeyY" || (e.code === "KeyZ" && e.shiftKey);
+    if (!isUndo && !isRedo) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (isUndo) undo(); else redo();
+}, true);
 
 
 
+window.addEventListener("pointerdown", () => pointerDown = true, true);
+window.addEventListener("pointerup", () => pointerDown = false, true);
+window.addEventListener("pointercancel", () => pointerDown = false, true);
 
-createRoot(document.getElementById("app")).render(React.createElement(App));
+undoBtn.addEventListener("click", undo);
+redoBtn.addEventListener("click", redo);
+
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    boardId = Number(select.value);
+    const userName = inputUserName.value;
+
+    savedElements = (await connection.invoke("JoinBoard", boardId, userName))
+        .map((text) => {
+            const e = JSON.parse(text);
+            versions.set(e.id, e.version);
+            snapshot.set(e.id, structuredClone(e));
+            return e;
+        })
+        .sort((a, b) => a.index < b.index ? -1 : 1);
+
+    form.remove();
+    createRoot(document.getElementById("app")).render(h(App));
+    undoBtn.style.display = "";
+    redoBtn.style.display = "";
+});
+
+
+await connection.start().catch((err) => console.log(err));
+const boards = await connection.invoke("GetBoards");
+boards.forEach((b) => {
+    select.add(new Option(b.name, b.id));
+})
+
+

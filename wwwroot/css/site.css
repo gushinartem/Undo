@@ -3,23 +3,39 @@
 #app {
     height: 100vh;
 }
+    #app [data-testid="button-undo"],
+    #app [data-testid="button-redo"] {
+            display: none !important;
+    }
+    #app .App-toolbar__extra-tools-dropdown [data-testid="toolbar-laser"] ~ * {
+        display: none;
+    }
+    #app .sidebar-tab-trigger {
+        display: none;
+    }
+    #app .dropdown-menu {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+    #app .help-icon,
+    #app .default-sidebar-trigger {
+        display: none;
+    }
+
+#logo {
+    position: fixed;
+    top: 20%;
+    left: 0;
+    right: 0;
+    margin: 0;
+    text-align: center;
+    font-size: 48px;
+}
 
 
-#app [data-testid="button-undo"],
-#app [data-testid="button-redo"] {
-        display: none !important;
-}
-#app .App-toolbar__extra-tools-dropdown [data-testid="toolbar-laser"] ~ * {
-    display: none;
-}
-#app .dropdown-menu {
-    display: block;
-    padding: 0;
-    border: 0;
-    background: none;
-}
-
-#history {
+#stack {
     position: fixed;
     left: 160px;
     bottom: 16px;
@@ -27,23 +43,50 @@
     display: flex;
     gap: 8px;
 }
+    #stack button {
+        height: 36px;
+        padding: 0 12px;
+        border: none;
+        border-radius: 8px;
+        background: #ececf4;
+        color: #1b1b1f;
+        font: 13px system-ui, sans-serif;
+        cursor: pointer;
+    }
 
-#history button {
-    height: 36px;
-    padding: 0 12px;
-    border: none;
-    border-radius: 8px;
-    background: #ececf4;
-    color: #1b1b1f;
-    font: 13px system-ui, sans-serif;
-    cursor: pointer;
+    #stack button:hover:enabled {
+        background: #e0dfff;
+    }
+
+    #stack button:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+
+#joinForm {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
-#history button:hover:enabled {
-    background: #e0dfff;
-}
+    #joinForm input,
+    #joinForm select,
+    #joinForm button {
+        width: 280px;
+        height: 42px;
+        padding: 0 12px;
+        border: 1px solid #c9c9d4;
+        border-radius: 8px;
+    }
 
-#history button:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
+    #joinForm button {
+        border: none;
+        background: #6965db;
+        color: white;
+    }

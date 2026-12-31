@@ -1,17 +1,26 @@
 ﻿@page
 @model IndexModel
 
-<h1> UNDO </h1>
+<h1 id="logo"> UNDO </h1>
 
-
+<form id="joinForm">
+    <input id="userName" placeholder="Your name" required />
+    <select id="boardSelect" required></select>
+    <button>Join</button>
+</form>
 
 
 <div id="app"></div>
 
-<div id="history">
-    <button disabled id="undoBtn">"↶ Undo"</button>
-    <button disabled id="redoBtn">"↷ Redo"</button>
+<div id="stack" >
+    <button disabled style="display:none" id="undoBtn">↶ Undo</button>
+    <button disabled style="display:none" id="redoBtn">↷ Redo</button>
 </div>
+
+
+
+
+
 
 @section Scripts{
 

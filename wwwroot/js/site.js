@@ -25,6 +25,9 @@ const inputUserName = document.getElementById("userName");
 const boardGrid = document.getElementById("boardGrid");
 const addBtn = document.getElementById("addBoard");
 const stackDiv = document.getElementById("stack");
+const sidePanelBtnDiv = document.getElementById("sidePanelBtnDiv");
+const sidePanelBtn = document.getElementById("sidePanelBtn");
+const boardsList = document.getElementById("boardsList");
 const h = React.createElement;
 
 
@@ -296,7 +299,15 @@ async function loadBoard(b) {
     div.append(input);
     div.append(label);
 
-    boardGrid.append(div);
+    input.checked = b.id === boardId;
+    return div;
+}
+
+
+async function fillGrid(grid) {
+    const boards = await connection.invoke("GetBoards");
+    const cards = await Promise.all(boards.map(loadBoard));
+    grid.replaceChildren(...cards);
 }
 
 
@@ -348,13 +359,26 @@ joinBtn.addEventListener("click", async (event) => {
     formDiv.remove();
     createRoot(document.getElementById("app")).render(h(App));
     stack.style.display = "block";
-    console.log(stack.style.display);
     app.style.display = "block";
+    sidePanelBtnDiv.style.display = "flex";
 });
+
+sidePanelBtn.addEventListener("click", () => {
+    sidePanelBtnDiv.style.display = "none";
+    boardsList.style.display = "flex";
+    fillGrid(document.getElementById("boardListGrid")).catch((err) => console.log(err));
+});
+
+document.getElementById("closeBoardsBtn").addEventListener("click", () => {
+    boardsList.style.display = "none";
+    sidePanelBtnDiv.style.display = "flex";
+});
+
 
 
 await connection.start().catch((err) => console.log(err));
-const boards = await connection.invoke("GetBoards");
-boards.forEach((b) => {
-    loadBoard(b);
-});
+//const boards = await connection.invoke("GetBoards");
+//boards.forEach((b) => {
+//    loadBoard(b);
+//});
+await fillGrid(boardGrid);

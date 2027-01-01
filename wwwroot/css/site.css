@@ -55,6 +55,43 @@
         cursor: default;
     }
 
+#sidePanelBtnDiv {
+    display: none;
+    position: fixed;
+    right: 15px;
+    top: 16px;
+    z-index: 10;
+    gap: 8px;
+}
+#sidePanelBtn {
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #ececf4;
+    color: #1b1b1f;
+    font: 13px Assistant, system-ui, sans-serif;
+    cursor: pointer;
+}
+
+    #sidePanelBtn:hover {
+        background: #e0dfff;
+    }
+
+    #sidePanelBtn:active {
+        border-color: #6965db;
+    }
+
+#boardsList {
+    display: none;
+    position: fixed;
+    right:1px;
+    top: 16px;
+    z-index: 10;
+    gap: 8px;
+    wid
+}
+
 #formDiv {
     display: flex;
     flex-direction: column;
@@ -75,6 +112,26 @@
     gap: 12px;
 }
 
+#boardsList {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    flex-direction: column;
+    background: white;
+    border-left: 1px solid #ececf4;
+    box-shadow: -4px 0 16px #0001;
+}
+#boardsListHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #ececf4;
+}
+
 #boardGrid {
     display: grid;
     grid-template-columns: repeat(3, 166px);
@@ -84,6 +141,31 @@
     overflow-y: auto;
     scrollbar-gutter: stable both-edges;
 }
+
+#boardListGrid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 166px);
+    align-content: start;
+    gap: 16px;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+
+
+#closeBoardsBtn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: #ececf4;
+    cursor: pointer;
+}
+
+    #closeBoardsBtn:hover {
+        background: #e0dfff;
+    }
 
 .board {
     position: relative;
@@ -128,12 +210,13 @@
             width: 160px;
             height: 120px;
         }
-    .board p{
-        display:block;
-        width:160px;
-        height:120px;
-        object-fit:cover;
-        align-items:center;
+    .board p {
+        margin: 0;
+        display: block;
+        width: 160px;
+        height: 120px;
+        object-fit: cover;
+        align-items: center;
         color: gray;
     }
 

@@ -11,7 +11,6 @@ builder.Services.AddRazorPages();
 
 builder.Services.AddSignalR(options =>
 {
-    // because of long lines and files
     options.MaximumReceiveMessageSize = 10 * 1024 * 1024;
 });
 

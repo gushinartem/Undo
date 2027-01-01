@@ -17,12 +17,13 @@ namespace Undo.Services
             return await _context.BoardElements.Where(be => be.BoardId == boardId && !be.IsDeleted)
                 .Select(be => be.Data).ToListAsync();
         }
-        public async Task SaveElementAsync(int boardId,string action , JsonElement el)
+        public async Task<HistoryAction?> SaveElementAsync(int boardId, string userName, string action, JsonElement el)
         {
             var id = el.GetProperty("id").GetString();
             var version = el.GetProperty("version").GetInt32();
-            var elDb = await _context.BoardElements.FindAsync(boardId , id);
-            if(elDb == null)
+            var elDb = await _context.BoardElements.FindAsync(boardId, id);
+            var before = elDb == null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(elDb.Data);
+            if (elDb == null)
             {
                 elDb = new BoardElement
                 {
@@ -32,14 +33,29 @@ namespace Undo.Services
                 };
                 await _context.BoardElements.AddAsync(elDb);
             }
-            else if(version <= elDb.Version)
+            else if (version <= elDb.Version)
             {
-                return;
+                return null;
             }
             elDb.Version = version;
             elDb.IsDeleted = el.GetProperty("isDeleted").GetBoolean();
             elDb.Data = el.GetRawText();
+
+            var changes = ElementChanges.Get(before, el);
+            var historyAction = new HistoryAction
+            {
+                BoardId = boardId,
+                UserName = userName,
+                Action = action,
+                ElementType = el.GetProperty("type").GetString()!,
+                ElementId = id!,
+                Before = changes.Before,
+                After = changes.After,
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.HistoryActions.Add(historyAction);
             await _context.SaveChangesAsync();
+            return historyAction;
         }
 
 
@@ -61,7 +77,6 @@ namespace Undo.Services
         }
 
 
-
         public async Task SaveFileAsync(int boardId, JsonElement file)
         {
             var fileId = file.GetProperty("id").GetString()!;
@@ -73,5 +88,19 @@ namespace Undo.Services
 
         public async Task<List<string>> GetFilesAsync(int boardId) =>
             await _context.BoardFiles.Where(f => f.BoardId == boardId).Select(f => f.Json).ToListAsync();
+
+
+
+        public async Task<List<HistoryAction>> GetHistoryAsync(int boardId, int? beforeId)
+        {
+            var actions = await _context.HistoryActions.AsNoTracking()
+                .Where(a => a.BoardId == boardId && (beforeId == null || a.Id < beforeId))
+                .OrderByDescending(a => a.Id)
+                .Take(50)
+                .ToListAsync();
+
+            actions.ForEach(a => a.CreatedAt = DateTime.SpecifyKind(a.CreatedAt, DateTimeKind.Utc));
+            return actions;
+        }
     }
 }

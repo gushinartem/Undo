@@ -60,8 +60,16 @@ namespace Undo.Hubs
 
         public async Task Save(int boardId, string action, JsonElement el)
         {
-            await _boardService.SaveElementAsync(boardId, action, el);
+            var userName = Context.Items["userName"] as string ?? "Unknown";
+            var historyAction = await _boardService.SaveElementAsync(boardId, userName, action, el);
+            if (historyAction != null)
+            {
+                await Clients.Group($"board{boardId}").SendAsync("History", boardId, historyAction);
+            }
         }
+
+        public Task<List<HistoryAction>> GetHistory(int boardId, int? beforeId) =>
+            _boardService.GetHistoryAsync(boardId, beforeId);
 
         public async Task Draw(int boardId, object? changes)
         {

@@ -28,6 +28,7 @@
 <div id="stack">
     <button disabled id="undoBtn">↶ Undo</button>
     <button disabled id="redoBtn">↷ Redo</button>
+    <button id="historyBtn">History</button>
 </div>
 
 <div id="sidePanelBtnDiv">
@@ -51,6 +52,16 @@
     </div>
 </div>
 
+<div id="historyPanel">
+    <div id="historyHeader">
+        <b>History</b>
+        <button id="closeHistoryBtn" aria-label="Close">✕</button>
+    </div>
+    <div id="historyList">
+        <div id="historyDays"></div>
+        <div id="historyEnd"></div>
+    </div>
+</div>
 
 
 <dialog id="addDialog">

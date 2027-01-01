@@ -13,9 +13,11 @@
                 </svg>
             </div>
         </div>
+        <p class="field-error" id="boardError" role="alert"></p>
 
         <button type="button" id="addBoard">+ Add board</button>
-        <input id="userName" placeholder="Your name" required />
+        <input id="userName" placeholder="Your name" maxlength="30" autocomplete="off" required />
+        <p class="field-error" id="nameError" role="alert"></p>
         <button id="joinBtn">Join</button>
     </div>
 </div>
@@ -44,15 +46,18 @@
         <button id="closeBoardsBtn">✕</button>
     </div>
     <div id="boardListGrid"></div>
+    <div id="boardsListFooter">
+        <button type="button" id="sideAddBtn">+ Add board</button>
+    </div>
 </div>
 
 
 
 <dialog id="addDialog">
-    <form id="addForm">
+    <form id="addForm" novalidate>
         <h2>New board</h2>
         <input id="boardName" placeholder="Board name" maxlength="50" autocomplete="off" required />
-        <p id="addError"></p>
+        <p class="field-error" id="addError" role="alert"></p>
         <div id="addButtons">
             <button type="button" id="cancelAddBtn">Cancel</button>
             <button id="createBtn">Create</button>

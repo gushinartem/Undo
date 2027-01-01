@@ -3,13 +3,18 @@ using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 using Undo.Data.Models;
 using Undo.Services;
+using System.Text;
 
 namespace Undo.Hubs
 {
     public class DrawHub(BoardService _boardService ,BoardUsersService _boardUsersService) : Hub
     {
-        public async Task<Board> CreateBoard(string name)
+        public async Task<Board> CreateBoard(string? name)
         {
+            name = (name ?? "").Trim();
+            var nameError = GetNameError(name, 50, "Enter a board name");
+            if (nameError != null) throw new HubException(nameError);
+
             return await _boardService.CreateBoardAsync(name);
         }
 
@@ -24,8 +29,15 @@ namespace Undo.Hubs
             return boards;
         }
 
-        public async Task<List<string>> JoinBoard(int boardId, string userName)
+        public async Task<List<string>> JoinBoard(int boardId, string? userName)
         {
+            userName = (userName ?? "").Trim();
+            var nameError = GetNameError(userName, 30, "Enter your name");
+            if (nameError != null) throw new HubException(nameError);
+
+            var boards = await _boardService.GetBoardsAsync();
+            if (!boards.Any(b => b.Id == boardId)) throw new HubException("This board doesn't exist");
+
             Context.Items["userName"] = userName;
             await Groups.AddToGroupAsync(Context.ConnectionId, $"board{boardId}");
             var elements = await _boardService.GetElementsAsync(boardId);
@@ -33,6 +45,7 @@ namespace Undo.Hubs
             await _boardUsersService.Add(Context.ConnectionId, boardId, userName);
             return elements;
         }
+
 
         public async Task LeaveBoard(int boardId)
         {
@@ -72,6 +85,18 @@ namespace Undo.Hubs
         {
             await _boardUsersService.RemoveFromAll(Context.ConnectionId);
             await base.OnDisconnectedAsync(exception);
+        }
+
+
+        private static string? GetNameError(string name, int maxLength, string emptyText)
+        {
+            if (name.Length == 0) return emptyText;
+            if (name.Length > maxLength) return $"Use {maxLength} characters or less";
+
+            var hasLetter = name.EnumerateRunes().Any(r => Rune.IsLetter(r) || Rune.IsNumber(r));
+            if (!hasLetter) return "Use at least one letter or number";
+
+            return null;
         }
     }
 }

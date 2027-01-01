@@ -19,6 +19,8 @@ let savedTheme = "light";
 let boardId = null;
 let myCursor = null;
 let cursorTimer = null;
+let triedToJoin = false;
+let triedToCreate = false;
 
 
 const userColors = new Map();
@@ -50,6 +52,10 @@ const usersDiv = document.getElementById("usersDiv");
 const usersCount = document.getElementById("usersCount");
 const usersList = document.getElementById("usersList");
 const loader = boardGrid.querySelector(".loader");
+const boardError = document.getElementById("boardError");
+const nameError = document.getElementById("nameError");
+const sideAddBtn = document.getElementById("sideAddBtn");
+
 const h = React.createElement;
 
 
@@ -110,10 +116,6 @@ function showUsers(users) {
     }));
 }
 
-
-// ---------- cursors of other users ----------
-
-// exc calls this on every mouse move. We send at most one position in 50 ms
 function sendCursor({ pointer }) {
     myCursor = pointer;
     if (cursorTimer) return;
@@ -250,7 +252,6 @@ function saveFinished(force = false) {
             blocked: false
         });
 
-        // since we change the history , old redo actions are forgotten
         redoStack = [];
     });
     updateButtons();
@@ -420,6 +421,7 @@ async function openBoard(id) {
     } catch (err) {
         console.log(err);
         if (boardId !== id) connection.invoke("LeaveBoard", id).catch(() => { });
+        return err;
     } finally {
         opening = false;
     }
@@ -547,14 +549,60 @@ undoBtn.addEventListener("click", undo);
 redoBtn.addEventListener("click", redo);
 
 
+function getNameError(name, maxLength, emptyText) {
+    if (name.length === 0) return emptyText;
+    if (name.length > maxLength) return `Use ${maxLength} characters or less`;
+
+    if (!/[\p{L}\p{N}]/u.test(name)) return "Use at least one letter or number";
+    return "";
+}
+
+function setError(errorText, field, text) {
+    errorText.textContent = text;
+    field.classList.toggle("invalid", text !== "");
+}
+
+function checkName() {
+    const text = getNameError(inputUserName.value.trim(), 30, "Enter your name");
+    setError(nameError, inputUserName, text);
+    return text === "";
+}
+
+function checkBoardName() {
+    const text = getNameError(boardNameInput.value.trim(), 50, "Enter a board name");
+    setError(addError, boardNameInput, text);
+    return text === "";
+}
+
+function getServerText(err, otherText) {
+    return err.message.split("HubException: ")[1] ?? otherText;
+}
+
+function checkBoard() {
+    const chosen = boardGrid.querySelector("input:checked");
+    setError(boardError, boardGrid, chosen ? "" : "Choose a board");
+    return chosen !== null;
+}
+
+inputUserName.addEventListener("input", () => {
+    if (triedToJoin) checkName();
+});
+boardGrid.addEventListener("change", checkBoard);
+
 joinBtn.addEventListener("click", async (event) => {
     event.preventDefault();
-    const name = inputUserName.value.trim();
-    const chosen = document.querySelector('input[name="board"]:checked')?.value;
-    if (!chosen || !name) return;
+    triedToJoin = true;
 
-    userName = name;
-    await openBoard(Number(chosen));
+    const nameIsGood = checkName();
+    const boardIsGood = checkBoard();
+    if (!nameIsGood) inputUserName.focus();
+    if (!nameIsGood || !boardIsGood) return;
+
+    userName = inputUserName.value.trim();
+    const error = await openBoard(Number(boardGrid.querySelector("input:checked").value));
+    if (error) {
+        setError(boardError, boardGrid, getServerText(error, "Could not open the board. Try again."));
+    }
     if (boardId === null) return;
 
     formDiv.remove();
@@ -585,35 +633,61 @@ boardListGrid.addEventListener("change", (e) => {
     openBoard(id);
 });
 
-addBtn.addEventListener("click", () => {
+function openAddDialog() {
     addForm.reset();
-    addError.textContent = "";
+    triedToCreate = false;
+    setError(addError, boardNameInput, "");
     addDialog.showModal();
+}
+
+addBtn.addEventListener("click", openAddDialog);
+sideAddBtn.addEventListener("click", openAddDialog);
+
+boardNameInput.addEventListener("input", () => {
+    if (triedToCreate) checkBoardName();
 });
 
 addForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    triedToCreate = true;
+    if (!checkBoardName()) {
+        boardNameInput.focus();
+        return;
+    }
     const name = boardNameInput.value.trim();
-    if (!name) return;
 
     createBtn.disabled = true;
     try {
         const board = await connection.invoke("CreateBoard", name);
         addDialog.close();
-        await fillGrid(boardGrid);
 
-        const input = document.getElementById(board.id);
-        input.checked = true;
-        input.parentElement.scrollIntoView({ block: "nearest" });
+        if (boardId === null) await chooseNewBoard(board.id);
+        else await openNewBoard(board.id);
     } catch (err) {
         console.log(err);
-        addError.textContent = "Could not create the board. Try again.";
+        setError(addError, boardNameInput, getServerText(err, "Could not create the board. Try again."));
+        boardNameInput.focus();
     } finally {
         createBtn.disabled = false;
     }
 });
 
+async function chooseNewBoard(id) {
+    await fillGrid(boardGrid);
 
+    const input = document.getElementById(id);
+    input.checked = true;
+    checkBoard();
+    input.parentElement.scrollIntoView({ block: "nearest" });
+}
+
+async function openNewBoard(id) {
+    await openBoard(id);
+
+    if (boardId === id) closePanel();
+    else await fillGrid(boardListGrid);
+
+}
 cancelAddBtn.addEventListener("click", () => addDialog.close());
 
 

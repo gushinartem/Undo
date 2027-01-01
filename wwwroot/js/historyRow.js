@@ -1,5 +1,4 @@
-﻿
-const shapes = {
+﻿const shapes = {
     __proto__: null,
     rectangle: "a rectangle",
     ellipse: "an ellipse",
@@ -61,8 +60,7 @@ export function createHistoryRow(action) {
     const details = getDetails(action, before, after);
     if (details.length > 0) text.append(createElement("div", "history-details", ...details));
 
-    return createElement("div", "history-row",
-        createElement("span", "history-circle", [...userName][0].toUpperCase()), text, time);
+    return createElement("div", "history-row", text, time);
 }
 
 function createElement(tag, className, ...children) {

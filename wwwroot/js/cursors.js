@@ -65,7 +65,6 @@ export function removeOldCursors() {
     }
 }
 
-// everyone has their own scroll and zoom, so all cursors move together with my board
 export function moveCursorsLayer({ zoom, scrollX, scrollY }) {
     const layer = document.getElementById("cursors");
     layer.style.transform = `scale(${zoom.value}) translate(${scrollX}px, ${scrollY}px)`;

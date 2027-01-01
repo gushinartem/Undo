@@ -13,7 +13,6 @@ connection.on("Users", (boardId, users) => receive(boardId, () => {
     removeOldCursors();
 }));
 
-// an old position is useless, so a cursor never waits
 connection.on("Cursor", (boardId, userId, x, y) => {
     if (state.ready && boardId === state.boardId) showCursor(userId, x, y);
 });

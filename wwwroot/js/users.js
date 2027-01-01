@@ -18,20 +18,15 @@ export function showUsers(users) {
 
 function createRow(user, isMe) {
     const row = document.createElement("div");
-    const circle = document.createElement("span");
     const name = document.createElement("span");
 
     row.className = "user";
     row.title = user.name;
 
-    circle.className = "user-circle";
-    circle.textContent = [...user.name][0].toUpperCase();
-    circle.style.background = user.color;
-
     name.className = "user-name";
     name.textContent = user.name;
 
-    row.append(circle, name);
+    row.append(name);
     if (isMe) {
         const you = document.createElement("span");
         you.className = "user-you";

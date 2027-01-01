@@ -27,7 +27,6 @@ function checkBoard() {
 boardGrid.addEventListener("change", checkBoard);
 
 document.getElementById("joinBtn").addEventListener("click", async () => {
-    // check both, so the user sees all errors at once
     const nameIsGood = userName.validate();
     const boardIsGood = checkBoard();
     if (!nameIsGood || !boardIsGood) return;

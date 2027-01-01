@@ -1,9 +1,7 @@
-
 function getNameError(name, maxLength, emptyText) {
     if (name.length === 0) return emptyText;
     if (name.length > maxLength) return `Use ${maxLength} characters or less`;
 
-    // a letter or a number from any language
     if (!/[\p{L}\p{N}]/u.test(name)) return "Use at least one letter or number";
     return "";
 }

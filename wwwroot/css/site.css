@@ -319,7 +319,7 @@
     bottom: 16px;
     z-index: 10;
     width: 180px;
-    padding: 10px 6px 6px 12px;
+    padding: 12px 6px 6px 14px;
     border-radius: 12px;
     background: white;
     color: #1b1b1f;
@@ -328,24 +328,13 @@
 }
 
 #usersCount {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     color: #6b6b76;
     font-size: 12px;
 }
 
-    #usersCount::before {
-        content: "";
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #2f9e44;
-    }
-
 #usersList {
-    max-height: 176px;
+    max-height: 182px;
     overflow-y: auto;
     scrollbar-width: thin;
 }
@@ -354,21 +343,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 32px;
-    padding-right: 6px;
-}
-
-.user-circle {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    align-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    color: white;
-    font-size: 12px;
-    font-weight: 600;
+    height: 28px;
+    padding-right: 8px;
 }
 
 .user-name {
@@ -432,7 +408,6 @@
         stroke-width: 1.2;
         stroke-linejoin: round;
     }
-
 
 
 .loader,
@@ -510,7 +485,6 @@
 #boardGrid.invalid .board label {
     border-color: #f5c2c2;
 }
-
 
 
 #boardsListFooter {
@@ -616,20 +590,6 @@
         animation: history-new 1.5s;
     }
 
-.history-circle {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    align-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: #e0dfff;
-    color: #4f4bb8;
-    font-size: 12px;
-    font-weight: 600;
-}
-
 .history-text {
     flex: 1;
     min-width: 0;
@@ -717,11 +677,6 @@
             background: #464652;
         }
 
-    #historyPanel.dark .history-circle {
-        background: #403e6a;
-        color: #cfcdff;
-    }
-
     #historyPanel.dark .history-color {
         box-shadow: 0 0 0 1px #fff5;
     }
@@ -735,7 +690,6 @@
         background: #6965db33;
     }
 }
-
 
 
 @keyframes error-show {

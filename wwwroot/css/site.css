@@ -897,6 +897,58 @@
     border-radius: 0;
 }
 
+#app .context-menu {
+    margin: 0;
+    padding: 6px;
+    border: none;
+    background: none;
+    box-shadow: none;
+}
+
+#app .Toast__message {
+    margin: 0;
+}
+
+#app .popover:has(.context-menu) {
+    z-index: 11;
+    max-width: none;
+    border: 1px solid var(--default-border-color);
+    border-radius: 8px;
+    background: var(--island-bg-color);
+    box-shadow: 0 4px 16px #0002;
+    scrollbar-width: thin;
+}
+
+#app .context-menu-item {
+    grid-template-columns: 1fr auto;
+    height: 30px;
+    padding: 0 10px 0 20px;
+    border-radius: 6px;
+    color: var(--color-on-surface);
+    font-size: 13px;
+}
+
+    #app .context-menu-item:hover {
+        background: var(--button-hover-bg);
+    }
+
+        #app .context-menu-item:hover.dangerous .context-menu-item__label {
+            color: #f03e3e;
+        }
+
+    #app .context-menu-item .context-menu-item__shortcut {
+        padding: 0;
+        background: none;
+        color: inherit;
+        font-size: 12px;
+    }
+
+#app .context-menu-item-separator {
+    margin: 6px 4px;
+    border-color: var(--default-border-color);
+    opacity: 1;
+}
+
 body:has(.excalidraw--mobile) {
     #app [data-testid="button-undo"],
     #app [data-testid="button-redo"] {

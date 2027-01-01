@@ -16,6 +16,14 @@ const usersDiv = document.getElementById("usersDiv");
 const historyPanel = document.getElementById("historyPanel");
 const h = React.createElement;
 
+const uiOptions = {
+    canvasActions: {
+        export: false,
+        saveAsImage: false,
+        saveToActiveFile: false
+    }
+};
+
 let root = null;
 let opening = null;
 let theme = "light";
@@ -88,11 +96,10 @@ function App({ elements, files }) {
         onChange: handleChange,
         onPointerUpdate: sendCursor,
         initialData: { elements, files, appState: { theme } },
+        UIOptions: uiOptions,
     },
         h("div", { id: "cursors" }),
         h(MainMenu, null,
-            h(MainMenu.DefaultItems.Export),
-            h(MainMenu.DefaultItems.SaveAsImage),
             h(MainMenu.DefaultItems.ToggleTheme),
             h(MainMenu.Separator),
             h(MainMenu.DefaultItems.ChangeCanvasBackground)

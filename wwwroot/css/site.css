@@ -21,6 +21,11 @@
         padding: 0;
         border: 0;
         background: none;
+        color: inherit;
+    }
+
+    #app .dropdown-menu-container {
+        min-width: 227px;
     }
 
     #app .help-icon,

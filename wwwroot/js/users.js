@@ -2,8 +2,14 @@ import { connection } from "./server.js";
 
 export const userColors = new Map();
 
+const usersDiv = document.getElementById("usersDiv");
 const usersCount = document.getElementById("usersCount");
 const usersList = document.getElementById("usersList");
+
+usersDiv.addEventListener("click", () => usersDiv.classList.toggle("open"));
+document.addEventListener("pointerdown", (event) => {
+    if (!usersDiv.contains(event.target)) usersDiv.classList.remove("open");
+}, true);
 
 export function showUsers(users) {
     const isMe = (user) => user.id === connection.connectionId;

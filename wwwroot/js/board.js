@@ -10,6 +10,7 @@ import {
 import { sendCursor, moveCursorsLayer, clearCursors } from "./cursors.js";
 import { applyWaiting } from "./messages.js";
 import { reloadHistory } from "./historyPanel.js";
+import { JpegButton } from "./jpegButton.js";
 
 const app = document.getElementById("app");
 const usersDiv = document.getElementById("usersDiv");
@@ -99,6 +100,7 @@ function App({ elements, files }) {
         UIOptions: uiOptions,
     },
         h("div", { id: "cursors" }),
+        h(JpegButton),
         h(MainMenu, null,
             h(MainMenu.DefaultItems.ToggleTheme),
             h(MainMenu.Separator),

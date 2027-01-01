@@ -9,11 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorPages();
 
 
-// services for signalR 
 builder.Services.AddSignalR(options =>
 {
-    // because of long lines and etc
-    options.MaximumReceiveMessageSize = 1024 * 1024; // 1 MB
+    // because of long lines and files
+    options.MaximumReceiveMessageSize = 10 * 1024 * 1024;
 });
 
 builder.Services.AddDbContext<AppDbContext>(options =>

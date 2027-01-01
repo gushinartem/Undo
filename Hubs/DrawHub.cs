@@ -50,5 +50,18 @@ namespace Undo.Hubs
             await Clients.OthersInGroup($"board{boardId}").SendAsync("Draw", changes);
         }
 
+
+
+
+
+        public async Task SaveFile(int boardId, JsonElement file)
+        {
+            await _boardService.SaveFileAsync(boardId, file);
+            await Clients.OthersInGroup($"board{boardId}").SendAsync("File", file);
+        }
+
+        public async Task<List<string>> GetFiles(int boardId) => 
+            await _boardService.GetFilesAsync(boardId);
+
     }
 }

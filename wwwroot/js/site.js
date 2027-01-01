@@ -10,7 +10,10 @@ let saveTimer = null;
 let pointerDown = false;
 let savedElements = [];
 let boardId = null;
+let savedFiles = {};
 
+
+const sentFiles = new Set();
 const versions = new Map();
 const snapshot = new Map();
 const app = document.getElementById("app");
@@ -54,11 +57,18 @@ connection.on("Draw", function (received) {
     });
 });
 
+connection.on("File", (file) => {
+    sentFiles.add(file.id);
+    if (api) api.addFiles([file]);
+    else savedFiles[file.id] = file;
+});
 
-function handleChanges(elements){
 
-    const changed = elements.filter(
-        (el) => versions.get(el.id) != el.version
+function handleChanges(elements, state){
+
+    const changed = elements.filter((el) =>
+        versions.get(el.id) != el.version &&
+        el.id !== state.editingTextElement?.id
     );
 
     if(changed.length == 0) return;
@@ -207,9 +217,10 @@ function App() {
             api = value;
             api.onPointerUp(() => setTimeout(saveFinished, 0));
         },
-        onChange: handleChanges,
-        UIOptions: { tools: { image: false } },
-        initialData: { elements: savedElements },
+        onChange: (elements, state, files) => {
+            handleChanges(elements, state); sendFiles(files)
+        },
+        initialData: { elements: savedElements , files : savedFiles},
     },
         h(MainMenu, null,
             h(MainMenu.DefaultItems.Export),
@@ -222,7 +233,23 @@ function App() {
 }
 
 
-async function loadPreview(bId, img) {
+function sendFiles(files) {
+    if (connection.state !== signalR.HubConnectionState.Connected) return;
+    for (const file of Object.values(files)) {
+        if (sentFiles.has(file.id)) continue;
+        sentFiles.add(file.id);
+        connection.invoke("SaveFile", boardId, file).catch((err) => console.log(err));
+    }
+}
+
+async function loadFiles(id) {
+    const files = (await connection.invoke("GetFiles", id)).map((text) => JSON.parse(text));
+    return Object.fromEntries(files.map((f) => [f.id, f]));
+}
+
+
+
+async function loadPreview(bId, img ){
     const elements = (await connection.invoke("GetElements", bId))
         .map((text) => JSON.parse(text))
         .sort((a, b) => a.index < b.index ? -1 : 1);
@@ -231,11 +258,11 @@ async function loadPreview(bId, img) {
         emptyText.textContent = "Empty";
         return emptyText;
     }
-
     const svg = await exportToSvg({
         elements,
         files: null,
-        exportPadding: 10
+        exportPadding: 10,
+        files: await loadFiles(bId),
     });
 
     img.append(svg);
@@ -248,7 +275,6 @@ async function loadBoard(b) {
     const label = document.createElement("label");
     const title = document.createElement("span");
     const img = document.createElement("div");
-
 
     title.className = "board-title";
     title.textContent = b.name;
@@ -304,7 +330,7 @@ redoBtn.addEventListener("click", redo);
 joinBtn.addEventListener("click", async (event) => {
     event.preventDefault();
     const userName = inputUserName.value.trim();
-    const chosen = document.querySelector('input[name="board"]:checked').value
+    const chosen = document.querySelector('input[name="board"]:checked')?.value
     if (!chosen || !userName) return;
 
     boardId = Number(chosen);
@@ -317,10 +343,12 @@ joinBtn.addEventListener("click", async (event) => {
             return e;
         })
         .sort((a, b) => a.index < b.index ? -1 : 1);
-
+    Object.assign(savedFiles, await loadFiles(boardId));
+    Object.keys(savedFiles).forEach((id) => sentFiles.add(id));
     formDiv.remove();
     createRoot(document.getElementById("app")).render(h(App));
-    stack.style.display = "";
+    stack.style.display = "block";
+    console.log(stack.style.display);
     app.style.display = "block";
 });
 

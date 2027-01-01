@@ -59,5 +59,19 @@ namespace Undo.Services
         {
             return await _context.Boards.OrderBy(b => b.CreatedAt).ToListAsync();
         }
+
+
+
+        public async Task SaveFileAsync(int boardId, JsonElement file)
+        {
+            var fileId = file.GetProperty("id").GetString()!;
+            if (await _context.BoardFiles.AnyAsync(f => f.BoardId == boardId && f.FileId == fileId)) return;
+
+            _context.BoardFiles.Add(new BoardFile { BoardId = boardId, FileId = fileId, Json = file.GetRawText() });
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<List<string>> GetFilesAsync(int boardId) =>
+            await _context.BoardFiles.Where(f => f.BoardId == boardId).Select(f => f.Json).ToListAsync();
     }
 }

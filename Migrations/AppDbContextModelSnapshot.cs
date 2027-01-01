@@ -59,6 +59,28 @@ namespace Undo.Migrations
                     b.ToTable("BoardElements");
                 });
 
+            modelBuilder.Entity("Undo.Data.Models.BoardFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BoardId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FileId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BoardFiles");
+                });
+
             modelBuilder.Entity("Undo.Data.Models.HistoryAction", b =>
                 {
                     b.Property<int>("Id")

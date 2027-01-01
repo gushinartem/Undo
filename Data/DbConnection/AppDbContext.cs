@@ -13,6 +13,8 @@ namespace Undo.Data.DbConnection
         public DbSet<BoardElement> BoardElements { get; set; }
 
         public DbSet<HistoryAction> HistoryActions { get; set; }
+
+        public DbSet<BoardFile> BoardFiles { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
 

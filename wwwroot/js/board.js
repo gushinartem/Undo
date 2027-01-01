@@ -9,7 +9,7 @@ import {
 } from "./changes.js";
 import { sendCursor, moveCursorsLayer, clearCursors } from "./cursors.js";
 import { applyWaiting } from "./messages.js";
-import { reloadHistory } from "./historyPanel.js";    
+import { reloadHistory } from "./historyPanel.js";
 
 const app = document.getElementById("app");
 const usersDiv = document.getElementById("usersDiv");
@@ -17,16 +17,27 @@ const historyPanel = document.getElementById("historyPanel");
 const h = React.createElement;
 
 let root = null;
-let opening = false;
+let opening = null;
 let theme = "light";
 
 export async function openBoard(id) {
     if (opening || id === state.boardId) return;
-    opening = true;
 
+    opening = loadBoard(id);
+    const error = await opening;
+    opening = null;
+    return error;
+}
+
+export function waitForOpening() {
+    return opening;
+}
+
+async function loadBoard(id) {
     try {
         const elements = parseElements(await connection.invoke("JoinBoard", id, state.userName));
         const files = await loadFiles(id);
+        if (state.deletedBoards.has(id)) throw new Error("The board was deleted");
 
         const oldId = state.boardId;
         if (root) closeBoard();
@@ -42,15 +53,20 @@ export async function openBoard(id) {
         console.log(err);
         if (state.boardId !== id) connection.invoke("LeaveBoard", id).catch(() => { });
         return err;
-    } finally {
-        opening = false;
     }
+}
+
+export function leaveBoard() {
+    const id = state.boardId;
+    closeBoard();
+    state.boardId = null;
+    connection.invoke("LeaveBoard", id).catch((err) => console.log(err));
 }
 
 function closeBoard() {
     document.activeElement?.blur();
     finishChanges();
-    theme = state.api.getAppState().theme;
+    theme = state.api?.getAppState().theme ?? theme;
 
     root.unmount();
     root = null;

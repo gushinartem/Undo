@@ -46,6 +46,14 @@ namespace Undo.Services
             }
         }
 
+        public int Count(int boardId)
+        {
+            lock (_users)
+            {
+                return _users.Keys.Count(k => k.BoardId == boardId);
+            }
+        }
+
         private Task SendUsers(int boardId)
         {
             var users = _users

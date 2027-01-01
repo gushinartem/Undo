@@ -21,6 +21,10 @@ namespace Undo.Services
         {
             var id = el.GetProperty("id").GetString();
             var version = el.GetProperty("version").GetInt32();
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            if (!await BoardExistsAsync(boardId)) return null;
+
             var elDb = await _context.BoardElements.FindAsync(boardId, id);
             var before = elDb == null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(elDb.Data);
             if (elDb == null)
@@ -55,6 +59,7 @@ namespace Undo.Services
             };
             _context.HistoryActions.Add(historyAction);
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return historyAction;
         }
 
@@ -70,6 +75,25 @@ namespace Undo.Services
         }
         public async Task CreateDefaultBoardAsync() => await CreateBoardAsync("Default");
 
+        public async Task<string?> DeleteBoardAsync(int boardId)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var board = await _context.Boards.FindAsync(boardId);
+            if (board == null) return null;
+
+            await _context.HistoryActions.Where(a => a.BoardId == boardId).ExecuteDeleteAsync();
+            await _context.BoardElements.Where(be => be.BoardId == boardId).ExecuteDeleteAsync();
+            await _context.BoardFiles.Where(f => f.BoardId == boardId).ExecuteDeleteAsync();
+            _context.Boards.Remove(board);
+            await _context.SaveChangesAsync();
+
+            if (!await _context.Boards.AnyAsync()) await CreateDefaultBoardAsync();
+            await transaction.CommitAsync();
+            return board.Name;
+        }
+
+        private Task<bool> BoardExistsAsync(int boardId) => _context.Boards.AnyAsync(b => b.Id == boardId);
+
 
         public async Task<List<Board>> GetBoardsAsync()
         {
@@ -80,10 +104,14 @@ namespace Undo.Services
         public async Task SaveFileAsync(int boardId, JsonElement file)
         {
             var fileId = file.GetProperty("id").GetString()!;
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            if (!await BoardExistsAsync(boardId)) return;
             if (await _context.BoardFiles.AnyAsync(f => f.BoardId == boardId && f.FileId == fileId)) return;
 
             _context.BoardFiles.Add(new BoardFile { BoardId = boardId, FileId = fileId, Json = file.GetRawText() });
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
 
         public async Task<List<string>> GetFilesAsync(int boardId) =>

@@ -3,6 +3,7 @@ import { undo, redo } from "./history.js";
 import { saveFinished } from "./changes.js";
 import { loadJoinForm } from "./joinForm.js";
 import "./sidePanel.js";
+import "./boardDeleted.js";
 
 window.addEventListener("keydown", (e) => {
     if (!e.shiftKey) {

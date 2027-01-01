@@ -144,6 +144,21 @@
     font-size: 48px;
 }
 
+#joinMessage {
+    max-width: 530px;
+    margin: 0;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: #f0effc;
+    color: #4f4bb8;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+    #joinMessage:empty {
+        display: none;
+    }
+
 #joinForm {
     display: flex;
     flex-direction: column;
@@ -174,7 +189,8 @@
         transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
     }
 
-        .board label:hover {
+        .board label:hover,
+        .board:has(.board-delete:hover) label {
             transform: translateY(-4px);
             box-shadow: 0 8px 16px #0002;
         }
@@ -201,6 +217,44 @@
         height: 120px;
         margin: 0;
         color: gray;
+    }
+
+.board-delete {
+    position: absolute;
+    right: 9px;
+    bottom: 9px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid #ececf4;
+    border-radius: 8px;
+    background: white;
+    color: #6b6b76;
+    transition: transform 0.15s, color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+    .board:has(label:hover, .board-delete:hover) .board-delete {
+        transform: translateY(-4px);
+    }
+
+    .board-delete:hover,
+    .board-delete:focus-visible {
+        border-color: #f5c2c2;
+        background: #fff0f0;
+        color: #c92a2a;
+    }
+
+    .board-delete svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
     }
 
 .board-title {
@@ -245,7 +299,8 @@
         background: #5753c6;
     }
 
-#addDialog {
+#addDialog,
+#deleteDialog {
     width: 320px;
     padding: 24px;
     border: none;
@@ -253,17 +308,20 @@
     box-shadow: 0 12px 40px #0003;
 }
 
-    #addDialog::backdrop {
+    #addDialog::backdrop,
+    #deleteDialog::backdrop {
         background: #1b1b1f66;
     }
 
-    #addDialog h2 {
+    #addDialog h2,
+    #deleteDialog h2 {
         margin: 0 0 16px;
         font-size: 22px;
     }
 
     #addDialog input,
-    #addDialog button {
+    #addDialog button,
+    #deleteDialog button {
         height: 42px;
         padding: 0 12px;
         border-radius: 8px;
@@ -281,21 +339,25 @@
     font-size: 14px;
 }
 
-#addButtons {
+#addButtons,
+#deleteButtons {
     display: flex;
     gap: 8px;
 }
 
-    #addButtons button {
+    #addButtons button,
+    #deleteButtons button {
         flex: 1;
         border: none;
     }
 
-#cancelAddBtn {
+#cancelAddBtn,
+#cancelDeleteBtn {
     background: #ececf4;
 }
 
-    #cancelAddBtn:hover {
+    #cancelAddBtn:hover,
+    #cancelDeleteBtn:hover {
         background: #e0dfff;
     }
 
@@ -308,9 +370,35 @@
         background: #5753c6;
     }
 
-    #createBtn:disabled {
+    #createBtn:disabled,
+    #deleteBtn:disabled {
         opacity: 0.5;
     }
+
+#deleteBtn {
+    background: #c92a2a;
+    color: white;
+}
+
+    #deleteBtn:hover:enabled {
+        background: #a61e1e;
+    }
+
+#deleteText {
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+}
+
+#deleteUsers {
+    min-height: 24px;
+    margin: 0;
+    color: #6b6b76;
+}
+
+#deleteDialog #deleteError {
+    height: 40px;
+    margin: 0;
+}
 
 #usersDiv {
     display: none;

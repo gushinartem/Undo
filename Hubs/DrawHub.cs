@@ -18,6 +18,17 @@ namespace Undo.Hubs
             return await _boardService.CreateBoardAsync(name);
         }
 
+        public int GetUsersCount(int boardId) => _boardUsersService.Count(boardId);
+
+        public async Task DeleteBoard(int boardId)
+        {
+            var boardName = await _boardService.DeleteBoardAsync(boardId);
+            if (boardName == null) return;
+
+            var userName = Context.Items["userName"] as string ?? "Someone";
+            await Clients.All.SendAsync("BoardDeleted", boardId, boardName, Context.ConnectionId, userName);
+        }
+
         public async Task<List<Board>> GetBoards()
         {
             var boards = await _boardService.GetBoardsAsync();

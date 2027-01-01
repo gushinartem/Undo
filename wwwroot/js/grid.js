@@ -4,13 +4,16 @@ import { connection, parseElements, loadFiles } from "./server.js";
 
 const loader = document.querySelector(".loader");
 
-export async function fillGrid(grid) {
+export async function fillGrid(grid, onDelete) {
     if (!grid.querySelector(".board")) grid.replaceChildren(loader.cloneNode(true));
 
     try {
         const boards = await connection.invoke("GetBoards");
-        const cards = await Promise.all(boards.map(createCard));
+        const cards = await Promise.all(boards.map((board) => createCard(board, onDelete)));
+        if (!grid.checkVisibility()) return;
+
         grid.replaceChildren(...cards);
+        state.deletedBoards.forEach(removeCard);
     } catch (err) {
         if (!grid.querySelector(".board")) {
             const text = document.createElement("p");
@@ -22,7 +25,12 @@ export async function fillGrid(grid) {
     }
 }
 
-async function createCard(board) {
+export function removeCard(boardId) {
+    document.querySelectorAll(`.board input[value="${boardId}"]`)
+        .forEach((input) => input.closest(".board").remove());
+}
+
+async function createCard(board, onDelete) {
     const card = document.createElement("div");
     const title = document.createElement("span");
     const input = document.createElement("input");
@@ -43,8 +51,20 @@ async function createCard(board) {
     label.append(await createPreview(board.id));
 
     card.append(title, input, label);
+    if (onDelete) card.append(createDeleteButton(board, onDelete));
     input.checked = board.id === state.boardId;
     return card;
+}
+
+function createDeleteButton(board, onDelete) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "board-delete";
+    button.title = "Delete the board";
+    button.setAttribute("aria-label", "Delete the board " + board.name);
+    button.innerHTML = '<svg viewBox="0 0 16 16"><path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.5 9h7l.5-9M6.75 7v4M9.25 7v4"/></svg>';
+    button.addEventListener("click", () => onDelete(board));
+    return button;
 }
 
 async function createPreview(boardId) {

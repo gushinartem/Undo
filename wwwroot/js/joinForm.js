@@ -5,10 +5,19 @@ import { fillGrid } from "./grid.js";
 import { openBoard } from "./board.js";
 import { openAddDialog } from "./addDialog.js";
 
+const formDiv = document.getElementById("formDiv");
+const joinMessage = document.getElementById("joinMessage");
 const boardGrid = document.getElementById("boardGrid");
 const boardError = document.getElementById("boardError");
-const userName = createNameField(
-    document.getElementById("userName"), document.getElementById("nameError"), 30, "Enter your name");
+const nameInput = document.getElementById("userName");
+const userName = createNameField(nameInput, document.getElementById("nameError"), 30, "Enter your name");
+
+const boardParts = {
+    app: "block",
+    stack: "flex",
+    sidePanelBtnDiv: "flex",
+    usersDiv: "block"
+};
 
 export function loadJoinForm() {
     return fillGrid(boardGrid);
@@ -32,17 +41,34 @@ document.getElementById("joinBtn").addEventListener("click", async () => {
     if (!nameIsGood || !boardIsGood) return;
 
     state.userName = userName.getName();
-    const error = await openBoard(Number(getChosenBoard().value));
-    if (error) setError(boardError, boardGrid, getServerText(error, "Could not open the board. Try again."));
+    const id = Number(getChosenBoard().value);
+    const error = await openBoard(id);
+    if (error) {
+        const text = state.deletedBoards.has(id) ? "This board was deleted" : "Could not open the board. Try again.";
+        setError(boardError, boardGrid, getServerText(error, text));
+    }
     if (state.boardId !== null) showBoard();
 });
 
 function showBoard() {
-    document.getElementById("formDiv").remove();
-    document.getElementById("app").style.display = "block";
-    document.getElementById("stack").style.display = "flex";
-    document.getElementById("sidePanelBtnDiv").style.display = "flex";
-    document.getElementById("usersDiv").style.display = "block";
+    formDiv.style.display = "none";
+    boardGrid.replaceChildren();
+    for (const [id, display] of Object.entries(boardParts)) {
+        document.getElementById(id).style.display = display;
+    }
+}
+
+export function showJoinForm(message) {
+    for (const id of Object.keys(boardParts)) {
+        document.getElementById(id).style.display = "none";
+    }
+    formDiv.style.display = "flex";
+
+    joinMessage.textContent = message;
+    nameInput.value = state.userName;
+    userName.reset();
+    setError(boardError, boardGrid, "");
+    return loadJoinForm();
 }
 
 document.getElementById("addBoard").addEventListener("click", () => openAddDialog(chooseNewBoard));

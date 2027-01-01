@@ -3,6 +3,7 @@
 
 <div id="formDiv">
     <h1 id="logo">UNDO</h1>
+    <p id="joinMessage" role="status"></p>
 
     <div id="joinForm">
         <div id="boardGrid">
@@ -74,6 +75,17 @@
             <button id="createBtn">Create</button>
         </div>
     </form>
+</dialog>
+
+<dialog id="deleteDialog">
+    <h2>Delete the board?</h2>
+    <p id="deleteText"></p>
+    <p id="deleteUsers"></p>
+    <p class="field-error" id="deleteError" role="alert"></p>
+    <div id="deleteButtons">
+        <button type="button" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" id="deleteBtn">Delete</button>
+    </div>
 </dialog>
 
 @section Scripts {

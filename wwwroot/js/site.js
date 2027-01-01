@@ -13,6 +13,7 @@ let boardId = null;
 
 const versions = new Map();
 const snapshot = new Map();
+const app = document.getElementById("app");
 const undoBtn = document.getElementById("undoBtn");
 const redoBtn = document.getElementById("redoBtn");
 const joinBtn = document.getElementById("joinBtn");
@@ -246,7 +247,7 @@ async function loadBoard(b) {
     const input = document.createElement("input");
     const label = document.createElement("label");
     const title = document.createElement("span");
-    const img = document.createElement("img");
+    const img = document.createElement("div");
 
 
     title.className = "board-title";
@@ -302,8 +303,11 @@ redoBtn.addEventListener("click", redo);
 
 joinBtn.addEventListener("click", async (event) => {
     event.preventDefault();
-    if (boardId == null) return;
-    const userName = inputUserName.value;
+    const userName = inputUserName.value.trim();
+    const chosen = document.querySelector('input[name="board"]:checked').value
+    if (!chosen || !userName) return;
+
+    boardId = Number(chosen);
 
     savedElements = (await connection.invoke("JoinBoard", boardId, userName))
         .map((text) => {
@@ -317,6 +321,7 @@ joinBtn.addEventListener("click", async (event) => {
     formDiv.remove();
     createRoot(document.getElementById("app")).render(h(App));
     stack.style.display = "";
+    app.style.display = "block";
 });
 
 

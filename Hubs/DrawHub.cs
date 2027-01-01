@@ -19,6 +19,7 @@ namespace Undo.Hubs
             if(boards.Count == 0)
             {
                 await _boardService.CreateDefaultBoardAsync();
+                boards = await _boardService.GetBoardsAsync();
             }
             return boards;
         }

@@ -117,12 +117,17 @@
         outline: 3px solid #b9b7f5;
     }
 
-    .board img {
+    .board div {
         display: block;
         width: 160px;
         height: 120px;
         object-fit: cover;
     }
+        .board div svg {
+            display: block;
+            width: 160px;
+            height: 120px;
+        }
     .board p{
         display:block;
         width:160px;

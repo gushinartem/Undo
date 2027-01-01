@@ -16,13 +16,20 @@ builder.Services.AddSignalR(options =>
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"));
+    options.UseSqlite(builder.Configuration.GetConnectionString("Production"));
 });
 
 builder.Services.AddScoped<BoardService>();
 builder.Services.AddSingleton<BoardUsersService>();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+}
+
 
 if (!app.Environment.IsDevelopment())
 {

@@ -49,6 +49,7 @@ const cancelAddBtn = document.getElementById("cancelAddBtn");
 const usersDiv = document.getElementById("usersDiv");
 const usersCount = document.getElementById("usersCount");
 const usersList = document.getElementById("usersList");
+const loader = boardGrid.querySelector(".loader");
 const h = React.createElement;
 
 
@@ -497,9 +498,21 @@ async function loadBoard(b) {
 }
 
 async function fillGrid(grid) {
-    const boards = await connection.invoke("GetBoards");
-    const cards = await Promise.all(boards.map(loadBoard));
-    grid.replaceChildren(...cards);
+    if (!grid.querySelector(".board")) grid.replaceChildren(loader.cloneNode(true));
+
+    try {
+        const boards = await connection.invoke("GetBoards");
+        const cards = await Promise.all(boards.map(loadBoard));
+        grid.replaceChildren(...cards);
+    } catch (err) {
+        if (!grid.querySelector(".board")) {
+            const text = document.createElement("p");
+            text.className = "grid-error";
+            text.textContent = "Could not load the boards. Refresh the page.";
+            grid.replaceChildren(text);
+        }
+        throw err;
+    }
 }
 
 
@@ -605,4 +618,4 @@ cancelAddBtn.addEventListener("click", () => addDialog.close());
 
 
 await connection.start().catch((err) => console.log(err));
-await fillGrid(boardGrid);
+await fillGrid(boardGrid).catch((err) => console.log(err));

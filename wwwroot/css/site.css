@@ -432,3 +432,53 @@
         stroke-width: 1.2;
         stroke-linejoin: round;
     }
+
+
+
+.loader,
+.grid-error {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 162px;
+    margin: 0;
+}
+
+.grid-error {
+    color: gray;
+}
+
+#boardListGrid:has(.loader, .grid-error) {
+    align-content: center;
+}
+
+.loader svg {
+    width: 48px;
+    height: 48px;
+    fill: none;
+    stroke-width: 4;
+    animation: loader-spin 0.9s linear infinite, loader-show 0.2s 0.15s backwards;
+}
+
+.loader-circle {
+    stroke: #ececf4;
+}
+
+.loader-line {
+    stroke: #6965db;
+    stroke-linecap: round;
+    stroke-dasharray: 32 126;
+}
+
+@keyframes loader-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes loader-show {
+    from {
+        opacity: 0;
+    }
+}

@@ -5,7 +5,14 @@
     <h1 id="logo">UNDO</h1>
 
     <div id="joinForm">
-        <div id="boardGrid"></div>
+        <div id="boardGrid">
+            <div class="loader" role="status" aria-label="Loading boards">
+                <svg viewBox="0 0 48 48">
+                    <circle class="loader-circle" cx="24" cy="24" r="20" />
+                    <circle class="loader-line" cx="24" cy="24" r="20" />
+                </svg>
+            </div>
+        </div>
 
         <button type="button" id="addBoard">+ Add board</button>
         <input id="userName" placeholder="Your name" required />

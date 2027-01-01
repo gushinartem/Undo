@@ -20,6 +20,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 builder.Services.AddScoped<BoardService>();
+builder.Services.AddSingleton<BoardUsersService>();
 
 var app = builder.Build();
 

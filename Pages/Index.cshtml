@@ -5,9 +5,7 @@
     <h1 id="logo">UNDO</h1>
 
     <div id="joinForm">
-        <div id="boardGrid">
-            
-        </div>
+        <div id="boardGrid"></div>
 
         <button type="button" id="addBoard">+ Add board</button>
         <input id="userName" placeholder="Your name" required />
@@ -15,18 +13,23 @@
     </div>
 </div>
 
-
+ 
 <div id="app"></div>
 
-<div id="stack" >
-    <button disabled  id="undoBtn">↶ Undo</button>
-    <button disabled  id="redoBtn">↷ Redo</button>
+<div id="stack">
+    <button disabled id="undoBtn">↶ Undo</button>
+    <button disabled id="redoBtn">↷ Redo</button>
 </div>
 
 <div id="sidePanelBtnDiv">
-    
     <button id="sidePanelBtn">Boards</button>
 </div>
+
+<div id="usersDiv">
+    <div id="usersCount"></div>
+    <div id="usersList"></div>
+</div>
+
 
 <div id="boardsList">
     <div id="boardsListHeader">
@@ -38,9 +41,20 @@
 
 
 
+<dialog id="addDialog">
+    <form id="addForm">
+        <h2>New board</h2>
+        <input id="boardName" placeholder="Board name" maxlength="50" autocomplete="off" required />
+        <p id="addError"></p>
+        <div id="addButtons">
+            <button type="button" id="cancelAddBtn">Cancel</button>
+            <button id="createBtn">Create</button>
+        </div>
+    </form>
+</dialog>
 
-@section Scripts{
-
+@section Scripts {
     <script src="~/lib/microsoft/signalr/dist/browser/signalr.js"></script>
- 
 }
+
+ 

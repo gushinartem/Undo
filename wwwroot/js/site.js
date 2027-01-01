@@ -1,18 +1,28 @@
-﻿import React from  "react";
-import {createRoot} from "react-dom/client";
-import { Excalidraw, CaptureUpdateAction, MainMenu , exportToSvg } from "exc";
+﻿import React from "react";
+import { createRoot } from "react-dom/client";
+import { Excalidraw, CaptureUpdateAction, MainMenu, exportToSvg } from "exc";
 
 
 let api = null;
+let root = null;
+let ready = false;
+let opening = false;
+let waiting = [];
+let userName = "";
 let undoStack = [];
 let redoStack = [];
 let saveTimer = null;
 let pointerDown = false;
 let savedElements = [];
-let boardId = null;
 let savedFiles = {};
+let savedTheme = "light";
+let boardId = null;
+let myCursor = null;
+let cursorTimer = null;
 
 
+const userColors = new Map();
+const cursors = new Map();
 const sentFiles = new Set();
 const versions = new Map();
 const snapshot = new Map();
@@ -27,80 +37,208 @@ const addBtn = document.getElementById("addBoard");
 const stackDiv = document.getElementById("stack");
 const sidePanelBtnDiv = document.getElementById("sidePanelBtnDiv");
 const sidePanelBtn = document.getElementById("sidePanelBtn");
+const closeBoardsBtn = document.getElementById("closeBoardsBtn");
 const boardsList = document.getElementById("boardsList");
+const boardListGrid = document.getElementById("boardListGrid");
+const addDialog = document.getElementById("addDialog");
+const addForm = document.getElementById("addForm");
+const boardNameInput = document.getElementById("boardName");
+const addError = document.getElementById("addError");
+const createBtn = document.getElementById("createBtn");
+const cancelAddBtn = document.getElementById("cancelAddBtn");
+const usersDiv = document.getElementById("usersDiv");
+const usersCount = document.getElementById("usersCount");
+const usersList = document.getElementById("usersList");
 const h = React.createElement;
 
 
 var connection = new signalR.HubConnectionBuilder().withUrl("/drawHub").build();
 
 
+connection.on("Draw", (id, elements) => receive({ id, elements }));
+connection.on("File", (id, file) => receive({ id, file }));
+connection.on("Users", (id, users) => receive({ id, users }));
+connection.on("Cursor", (id, userId, x, y) => {
+    if (ready && id === boardId) showCursor(userId, x, y);
+});
+function receive(message) {
+    if (!ready || message.id !== boardId) {
+        waiting.push(message);
+        return;
+    }
+    if (message.users) showUsers(message.users);
+    else if (message.file) applyFile(message.file);
+    else applyDraw(message.elements);
+}
 
+function showUsers(users) {
+    const isMe = (user) => user.id === connection.connectionId;
+    users.sort((a, b) => isMe(b) - isMe(a));
 
+    userColors.clear();
+    users.forEach((user) => userColors.set(user.id, user.color));
 
-connection.on("Draw", function (received) {
-    if(!api) return;
+    for (const id of cursors.keys()) {
+        if (!userColors.has(id)) removeCursor(id);
+    }
 
-    const merged = new Map();
-    api.getSceneElementsIncludingDeleted().forEach((el) => merged.set(el.id , el));
+    usersCount.textContent = users.length + " online";
+    usersList.replaceChildren(...users.map((user) => {
+        const row = document.createElement("div");
+        const circle = document.createElement("span");
+        const name = document.createElement("span");
 
+        row.className = "user";
+        row.title = user.name;
 
-    received.forEach((el) =>{
-        const local = merged.get(el.id);
-        if(!local || el.version > local.version){
-            merged.set(el.id , el);
-            versions.set(el.id , el.version);
-            snapshot.set(el.id , structuredClone(el));
-            blockElement(el.id);
+        circle.className = "user-circle";
+        circle.textContent = [...user.name][0].toUpperCase();
+        circle.style.background = user.color;
+
+        name.className = "user-name";
+        name.textContent = user.name;
+
+        row.append(circle, name);
+        if (isMe(user)) {
+            const you = document.createElement("span");
+            you.className = "user-you";
+            you.textContent = "you";
+            row.append(you);
         }
-    });
-
-    api.updateScene({
-        elements: [...merged.values()],
-        captureUpdate: CaptureUpdateAction.NEVER
-    });
-});
-
-connection.on("File", (file) => {
-    sentFiles.add(file.id);
-    if (api) api.addFiles([file]);
-    else savedFiles[file.id] = file;
-});
+        return row;
+    }));
+}
 
 
-function handleChanges(elements, state){
+// ---------- cursors of other users ----------
 
-    const changed = elements.filter((el) =>
-        versions.get(el.id) != el.version &&
-        el.id !== state.editingTextElement?.id
-    );
+// exc calls this on every mouse move. We send at most one position in 50 ms
+function sendCursor({ pointer }) {
+    myCursor = pointer;
+    if (cursorTimer) return;
 
-    if(changed.length == 0) return;
-    if(connection.state != signalR.HubConnectionState.Connected) return;
+    cursorTimer = setTimeout(() => {
+        cursorTimer = null;
+        sendPosition(myCursor.x, myCursor.y);
+    }, 50);
+}
 
-    changed.forEach(function (el) {
-        versions.set(el.id , el.version);
-    });
+function stopCursor() {
+    clearTimeout(cursorTimer);
+    cursorTimer = null;
+}
 
-    connection.invoke("Draw",boardId, changed);
-    scheduleSave();
+function sendPosition(x, y) {
+    if (boardId === null || connection.state !== signalR.HubConnectionState.Connected) return;
+    connection.send("Cursor", boardId, x, y).catch((err) => console.log(err));
+}
+
+function showCursor(userId, x, y) {
+    if (x === null) {
+        removeCursor(userId);
+        return;
+    }
+    if (!userColors.has(userId)) return;
+
+    let cursor = cursors.get(userId);
+    const isNew = !cursor;
+    if (isNew) {
+        cursor = document.createElement("div");
+        cursor.className = "cursor";
+        cursor.style.color = userColors.get(userId);
+        cursor.innerHTML = '<svg viewBox="0 0 16 20"><path d="M1 1V17L5.3 13L12.5 12.5Z"/></svg>';
+        cursors.set(userId, cursor);
+    }
+
+    cursor.style.transform = `translate(${x}px, ${y}px)`;
+    if (isNew) document.getElementById("cursors").append(cursor);
+}
+
+function removeCursor(userId) {
+    cursors.get(userId)?.remove();
+    cursors.delete(userId);
+}
+
+function moveCursorsLayer(state) {
+    const zoom = state.zoom.value;
+    const layer = document.getElementById("cursors");
+    layer.style.transform = `scale(${zoom}) translate(${state.scrollX}px, ${state.scrollY}px)`;
+    layer.style.setProperty("--zoom", zoom);
 }
 
 
 
 
-function saveFinished(){
-    if(!api || connection.state !== signalR.HubConnectionState.Connected) return;
+function applyWaiting() {
+    const messages = waiting.filter((m) => m.id === boardId);
+    waiting = [];
+    messages.forEach(receive);
+}
+
+function applyFile(file) {
+    sentFiles.add(file.id);
+    api.addFiles([file]);
+}
+
+function applyDraw(received) {
+    const merged = new Map();
+    api.getSceneElementsIncludingDeleted().forEach((el) => merged.set(el.id, el));
+
+    received.forEach((el) => {
+        const local = merged.get(el.id);
+        if (!local || el.version > local.version) {
+            merged.set(el.id, el);
+            versions.set(el.id, el.version);
+            snapshot.set(el.id, structuredClone(el));
+            blockElement(el.id);
+        }
+    });
+
+    const elements = [...merged.values()].sort(byIndex);
+    const oldVersions = elements.map((el) => el.version);
+
+    api.updateScene({
+        elements,
+        captureUpdate: CaptureUpdateAction.NEVER
+    });
+    elements.forEach((el, i) => el.version = oldVersions[i]);
+}
+
+function byIndex(a, b) {
+    if (a.index === b.index) return a.id < b.id ? -1 : 1;
+    return a.index < b.index ? -1 : 1;
+}
+
+function handleChanges(elements, state) {
+    const changed = elements.filter((el) =>
+        versions.get(el.id) != el.version &&
+        el.id !== state.editingTextElement?.id
+    );
+
+    if (changed.length == 0) return;
+    if (connection.state != signalR.HubConnectionState.Connected) return;
+
+    changed.forEach(function (el) {
+        versions.set(el.id, el.version);
+    });
+
+    connection.invoke("Draw", boardId, changed);
+    scheduleSave();
+}
+
+function saveFinished(force = false) {
+    if (!api || connection.state !== signalR.HubConnectionState.Connected) return;
 
     const state = api.getAppState();
-    if(state.editingTextElement || state.multiElement) return;
+    if (!force && (pointerDown || state.editingTextElement || state.multiElement)) return;
 
     api.getSceneElementsIncludingDeleted().forEach((el) => {
         const before = snapshot.get(el.id);
         const name = getActionName(before, el);
-        if(!name) return;
+        if (!name) return;
 
         const after = structuredClone(el);
-        connection.invoke("Save" , boardId , name, after);
+        connection.invoke("Save", boardId, name, after);
         snapshot.set(el.id, after);
 
         undoStack.push({
@@ -126,6 +264,17 @@ function getActionName(before, after) {
     return "Change";
 }
 
+function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        const state = api.getAppState();
+        if (pointerDown || state.editingTextElement || state.multiElement) {
+            scheduleSave();
+            return;
+        }
+        saveFinished();
+    }, 300);
+}
 
 function blockElement(elId) {
     for (const action of [...undoStack, ...redoStack]) {
@@ -134,7 +283,7 @@ function blockElement(elId) {
     updateButtons();
 }
 
-function applyState(id, state){
+function applyState(id, state) {
     const elements = api.getSceneElementsIncludingDeleted();
     const current = elements.find((el) => el.id === id);
 
@@ -149,15 +298,8 @@ function applyState(id, state){
         captureUpdate: CaptureUpdateAction.NEVER
     });
 
-    connection.invoke("Save", boardId, restored.isDeleted ? "Remove" : "Change"
-        , restored);
+    connection.invoke("Save", boardId, restored.isDeleted ? "Remove" : "Change", restored);
 }
-
-
-
-
-
-
 
 function undo() {
     if (!api || connection.state !== signalR.HubConnectionState.Connected) return;
@@ -179,7 +321,6 @@ function redo() {
     updateButtons();
 }
 
-
 function takeLast(stack) {
     while (stack.length > 0) {
         const action = stack.pop();
@@ -188,10 +329,7 @@ function takeLast(stack) {
     return null;
 }
 
-
-
-
-function updateButtons(){
+function updateButtons() {
     const nextUndo = undoStack.findLast((a) => !a.blocked);
     const nextRedo = redoStack.findLast((a) => !a.blocked);
 
@@ -200,31 +338,33 @@ function updateButtons(){
 }
 
 
-function scheduleSave() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-        const state = api.getAppState();
-        if (pointerDown || state.editingTextElement || state.multiElement) {
-            scheduleSave();
-            return;
-        }
-        saveFinished();
-    }, 300);
-}
-
-
 
 function App() {
     return h(Excalidraw, {
+        autoFocus: true,
         excalidrawAPI: (value) => {
             api = value;
             api.onPointerUp(() => setTimeout(saveFinished, 0));
         },
         onChange: (elements, state, files) => {
-            handleChanges(elements, state); sendFiles(files)
+            if (!ready) {
+                ready = true;
+                elements.forEach((el) => el.version = versions.get(el.id) ?? el.version);
+                setTimeout(applyWaiting, 0);
+            }
+            moveCursorsLayer(state);
+            usersDiv.classList.toggle("dark", state.theme === "dark");
+            handleChanges(elements, state);
+            sendFiles(files);
         },
-        initialData: { elements: savedElements , files : savedFiles},
+        onPointerUpdate: sendCursor,
+        initialData: {
+            elements: savedElements,
+            files: savedFiles,
+            appState: { theme: savedTheme }
+        },
     },
+        h("div", { id: "cursors" }),
         h(MainMenu, null,
             h(MainMenu.DefaultItems.Export),
             h(MainMenu.DefaultItems.SaveAsImage),
@@ -234,7 +374,6 @@ function App() {
         )
     );
 }
-
 
 function sendFiles(files) {
     if (connection.state !== signalR.HubConnectionState.Connected) return;
@@ -251,11 +390,67 @@ async function loadFiles(id) {
 }
 
 
+async function openBoard(id) {
+    if (opening || id === boardId) return;
+    opening = true;
 
-async function loadPreview(bId, img ){
+    try {
+        const texts = await connection.invoke("JoinBoard", id, userName);
+        const files = await loadFiles(id);
+
+        const oldId = boardId;
+        if (root) closeBoard();
+
+        boardId = id;
+        savedFiles = files;
+        Object.keys(files).forEach((fileId) => sentFiles.add(fileId));
+        savedElements = texts
+            .map((text) => JSON.parse(text))
+            .sort(byIndex);
+        savedElements.forEach((el) => {
+            versions.set(el.id, el.version);
+            snapshot.set(el.id, structuredClone(el));
+        });
+
+        root = createRoot(app);
+        root.render(h(App));
+
+        if (oldId !== null) await connection.invoke("LeaveBoard", oldId);
+    } catch (err) {
+        console.log(err);
+        if (boardId !== id) connection.invoke("LeaveBoard", id).catch(() => { });
+    } finally {
+        opening = false;
+    }
+}
+
+function closeBoard() {
+    document.activeElement?.blur();
+    saveFinished(true);
+    clearTimeout(saveTimer);
+    stopCursor();
+    cursors.clear();
+    savedTheme = api.getAppState().theme;
+
+    root.unmount();
+    root = null;
+    api = null;
+    ready = false;
+
+    undoStack = [];
+    redoStack = [];
+    versions.clear();
+    snapshot.clear();
+    sentFiles.clear();
+    updateButtons();
+}
+
+
+async function loadPreview(bId, img) {
     const elements = (await connection.invoke("GetElements", bId))
         .map((text) => JSON.parse(text))
-        .sort((a, b) => a.index < b.index ? -1 : 1);
+        .filter((el) => !el.isDeleted)
+        .sort(byIndex);
     if (elements.length == 0) {
         const emptyText = document.createElement("p");
         emptyText.textContent = "Empty";
@@ -263,7 +458,6 @@ async function loadPreview(bId, img ){
     }
     const svg = await exportToSvg({
         elements,
-        files: null,
         exportPadding: 10,
         files: await loadFiles(bId),
     });
@@ -289,10 +483,9 @@ async function loadBoard(b) {
     input.type = "radio";
     input.required = true;
 
-    label.htmlFor = input.id
+    label.htmlFor = input.id;
 
     div.className = "board";
-
 
     div.append(title);
     label.append(await loadPreview(b.id, img));
@@ -302,7 +495,6 @@ async function loadBoard(b) {
     input.checked = b.id === boardId;
     return div;
 }
-
 
 async function fillGrid(grid) {
     const boards = await connection.invoke("GetBoards");
@@ -328,11 +520,15 @@ window.addEventListener("keydown", (e) => {
     if (isUndo) undo(); else redo();
 }, true);
 
-
-
 window.addEventListener("pointerdown", () => pointerDown = true, true);
 window.addEventListener("pointerup", () => pointerDown = false, true);
 window.addEventListener("pointercancel", () => pointerDown = false, true);
+
+document.documentElement.addEventListener("mouseleave", () => {
+    stopCursor();
+    sendPosition(null, null);
+});
+
 
 undoBtn.addEventListener("click", undo);
 redoBtn.addEventListener("click", redo);
@@ -340,45 +536,73 @@ redoBtn.addEventListener("click", redo);
 
 joinBtn.addEventListener("click", async (event) => {
     event.preventDefault();
-    const userName = inputUserName.value.trim();
-    const chosen = document.querySelector('input[name="board"]:checked')?.value
-    if (!chosen || !userName) return;
+    const name = inputUserName.value.trim();
+    const chosen = document.querySelector('input[name="board"]:checked')?.value;
+    if (!chosen || !name) return;
 
-    boardId = Number(chosen);
+    userName = name;
+    await openBoard(Number(chosen));
+    if (boardId === null) return;
 
-    savedElements = (await connection.invoke("JoinBoard", boardId, userName))
-        .map((text) => {
-            const e = JSON.parse(text);
-            versions.set(e.id, e.version);
-            snapshot.set(e.id, structuredClone(e));
-            return e;
-        })
-        .sort((a, b) => a.index < b.index ? -1 : 1);
-    Object.assign(savedFiles, await loadFiles(boardId));
-    Object.keys(savedFiles).forEach((id) => sentFiles.add(id));
     formDiv.remove();
-    createRoot(document.getElementById("app")).render(h(App));
-    stack.style.display = "block";
     app.style.display = "block";
+    stackDiv.style.display = "flex";
     sidePanelBtnDiv.style.display = "flex";
+    usersDiv.style.display = "block";
 });
+
+
+function closePanel() {
+    boardsList.style.display = "none";
+    sidePanelBtnDiv.style.display = "flex";
+    boardListGrid.replaceChildren();
+}
 
 sidePanelBtn.addEventListener("click", () => {
     sidePanelBtnDiv.style.display = "none";
     boardsList.style.display = "flex";
-    fillGrid(document.getElementById("boardListGrid")).catch((err) => console.log(err));
+    fillGrid(boardListGrid).catch((err) => console.log(err));
 });
 
-document.getElementById("closeBoardsBtn").addEventListener("click", () => {
-    boardsList.style.display = "none";
-    sidePanelBtnDiv.style.display = "flex";
+closeBoardsBtn.addEventListener("click", closePanel);
+
+boardListGrid.addEventListener("change", (e) => {
+    const id = Number(e.target.value);
+    closePanel();
+    openBoard(id);
 });
 
+addBtn.addEventListener("click", () => {
+    addForm.reset();
+    addError.textContent = "";
+    addDialog.showModal();
+});
+
+addForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = boardNameInput.value.trim();
+    if (!name) return;
+
+    createBtn.disabled = true;
+    try {
+        const board = await connection.invoke("CreateBoard", name);
+        addDialog.close();
+        await fillGrid(boardGrid);
+
+        const input = document.getElementById(board.id);
+        input.checked = true;
+        input.parentElement.scrollIntoView({ block: "nearest" });
+    } catch (err) {
+        console.log(err);
+        addError.textContent = "Could not create the board. Try again.";
+    } finally {
+        createBtn.disabled = false;
+    }
+});
+
+
+cancelAddBtn.addEventListener("click", () => addDialog.close());
 
 
 await connection.start().catch((err) => console.log(err));
-//const boards = await connection.invoke("GetBoards");
-//boards.forEach((b) => {
-//    loadBoard(b);
-//});
 await fillGrid(boardGrid);
